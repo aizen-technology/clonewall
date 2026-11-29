@@ -15,10 +15,6 @@ npx clonewall scan app-release.apk   # what you ship (.apk, .aab, .ipa, .xapk, .
 clonewall is not affiliated with REA. It has no runtime dependencies and only reads files; it never sends your code
 anywhere.
 
-> **Status:** 0.1.0 is on GitHub but not yet published to npm. Until it is, swap `clonewall` for
-> `github:aizen-technology/clonewall` in any `npx` command, for example `npx github:aizen-technology/clonewall scan .`.
-> The Claude Code plugin works now because it runs from the repository.
-
 ## Ways to use it
 
 One package, four ways in. They all run the same scanner and read the same guides.
