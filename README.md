@@ -15,6 +15,55 @@ npx clonewall scan app-release.apk   # what you ship (.apk, .aab, .ipa, .xapk, .
 clonewall is not affiliated with REA. It has no runtime dependencies and only reads files; it never sends your code
 anywhere.
 
+> **Status:** 0.1.0 is on GitHub but not yet published to npm. Until it is, swap `clonewall` for
+> `github:aizen-technology/clonewall` in any `npx` command, for example `npx github:aizen-technology/clonewall scan .`.
+> The Claude Code plugin works now because it runs from the repository.
+
+## Ways to use it
+
+One package, four ways in. They all run the same scanner and read the same guides.
+
+```mermaid
+flowchart LR
+  repo["clonewall<br/>(npm package / GitHub repo)"]
+  repo --> cli["CLI<br/>clonewall scan"]
+  repo --> mcp["MCP server<br/>clonewall mcp"]
+  repo --> skill["Agent skill<br/>harden-against-cloning"]
+  repo --> plugin["Plugin manifests<br/>Claude Code · Codex · Cursor"]
+  cli --> you["You, in a terminal"]
+  cli --> ci["CI: SARIF to GitHub code scanning"]
+  mcp --> agents["Any MCP client:<br/>Claude Code, Codex, Cursor, Gemini CLI"]
+  skill --> agents
+  plugin --> agents
+```
+
+| Use it as | What you get | Install |
+| --- | --- | --- |
+| CLI | Scan a folder or a shipped artefact and get text, JSON, Markdown or SARIF | `npx clonewall scan .` |
+| CI step | Fail the build on high findings and show them in GitHub code scanning | [CI](#ci) |
+| MCP server | Tools `scan_project`, `list_checks` and `hardening_guide` for any agent | [MCP server only](#mcp-server-only) |
+| Agent skill | A full audit: the scan, plus the checks a scan cannot do, written up as a report | `npx clonewall setup` |
+| Claude Code plugin | The skill and MCP server together, from this repository | [Claude Code plugin](#claude-code-plugin) |
+| Library | `import { scan } from 'clonewall'` returns the findings as an object | `npm i clonewall` |
+
+For a full audit, use the skill with the MCP server. The scan finds what is in the files; the skill makes the agent check
+what the files cannot show:
+
+```mermaid
+sequenceDiagram
+  participant You
+  participant Agent
+  participant Skill as harden-against-cloning skill
+  participant MCP as clonewall MCP server
+  You->>Agent: "Use harden-against-cloning to audit this project."
+  Agent->>Skill: load the audit workflow
+  Agent->>MCP: hardening_guide("audit-workflow")
+  Agent->>MCP: scan_project(path)
+  MCP-->>Agent: findings tagged seen / inferred / unknown, with the cloning step each cuts
+  Agent->>Agent: manual checks: response vs screen, cross-account access, client-side logic, server-side token checks
+  Agent-->>You: report ranked by lasting / raises the cost / buys time
+```
+
 ## What it believes
 
 Anything the client can see, the client can copy. Independent testing in 2026 found that agents never broke strong
@@ -45,7 +94,7 @@ kept; running it twice changes nothing.
 ### Claude Code plugin
 
 ```text
-/plugin marketplace add aizen-itadmin/clonewall
+/plugin marketplace add aizen-technology/clonewall
 /plugin install clonewall@clonewall
 ```
 
@@ -187,6 +236,30 @@ The cloning steps: 1 acquire the app · 2 unpack it · 3 recover source · 4 map
 
 Secrets are never printed: findings name the rule (for example `aws.access_key_id`) and the location only. Dependency folders (`node_modules`, `Pods`, `vendor`…), `.env.example` files
 and test fixtures are skipped.
+
+## How a scan works
+
+```mermaid
+flowchart LR
+  input["Path<br/>folder · build output · .apk .aab .ipa .xapk .zip .asar"]
+  input --> ctx["Read in place<br/>walk the folder, or read the archive's index;<br/>nothing extracted, nothing sent"]
+  ctx --> checks["74 checks<br/>web · secrets · api · mobile · hybrid · desktop · packaging"]
+  checks --> find["Findings<br/>severity · evidence · cloning step · fix"]
+  find --> out["text · json · md · sarif<br/>or MCP JSON"]
+```
+
+### Speed
+
+Single-threaded, one pass over the files, no network. Measured on Linux with Node 24:
+
+| Project | Files scanned | Time | Peak memory |
+| --- | --- | --- | --- |
+| clonewall itself | 53 | 0.12 s | 64 MB |
+| Mobile app (React Native) | 501 | 0.19 s | 75 MB |
+| API (Node backend) | 1,254 | 0.45 s | 98 MB |
+| Web app (Next.js) | 3,005 | 0.64 s | 122 MB |
+
+Files over 8 MB are skipped, and a scan stops at 60,000 files. Fast enough to run on every push.
 
 ## What it cannot tell you
 
