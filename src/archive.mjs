@@ -7,9 +7,11 @@ import { inflateRawSync } from 'node:zlib';
  */
 
 const ZIP_EXT = /\.(apk|aab|ipa|xapk|apks|zip)$/i;
+const MAX_RAW = 16 * 1024 * 1024;
 export const isArchivePath = (p) => ZIP_EXT.test(p) || /\.asar$/i.test(p);
 
 function readAt(fd, pos, len) {
+  if (!Number.isSafeInteger(len) || len < 0) throw new RangeError('Invalid read length');
   const buf = Buffer.alloc(len);
   const got = readSync(fd, buf, 0, len, pos);
   return buf.subarray(0, got);
@@ -41,6 +43,10 @@ function openZip(file) {
     closeSync(fd);
     throw new Error(`ZIP64 archives are not supported: ${file}`);
   }
+  if (!Number.isSafeInteger(cdOffset) || !Number.isSafeInteger(cdSize) || cdOffset > size || cdSize > size - cdOffset) {
+    closeSync(fd);
+    throw new Error(`Corrupt ZIP central directory: ${file}`);
+  }
   const cd = readAt(fd, cdOffset, cdSize);
   const entries = new Map();
   let p = 0;
@@ -65,10 +71,11 @@ function openZip(file) {
     size: (name) => entries.get(name)?.usize ?? -1,
     read(name, max) {
       const e = entries.get(name);
-      if (!e || e.usize > max) return null;
+      if (!e || e.usize > max || e.csize > MAX_RAW) return null;
       const lh = readAt(fd, e.local, 30);
       if (lh.length < 30 || lh.readUInt32LE(0) !== 0x04034b50) return null;
       const start = e.local + 30 + lh.readUInt16LE(26) + lh.readUInt16LE(28);
+      if (start > size || e.csize > size - start) return null;
       const raw = readAt(fd, start, e.csize);
       if (e.method === 0) return raw;
       if (e.method === 8) {
@@ -89,14 +96,27 @@ function openZip(file) {
  */
 function openAsar(file) {
   const fd = openSync(file, 'r');
+  const size = fstatSync(fd).size;
   const sizePickle = readAt(fd, 0, 8);
   if (sizePickle.length < 8) {
     closeSync(fd);
     throw new Error(`Not an asar archive: ${file}`);
   }
   const headerSize = sizePickle.readUInt32LE(4);
+  if (!Number.isSafeInteger(headerSize) || headerSize < 8 || headerSize > size - 8) {
+    closeSync(fd);
+    throw new Error(`Corrupt asar header: ${file}`);
+  }
   const headerPickle = readAt(fd, 8, headerSize);
+  if (headerPickle.length < 8) {
+    closeSync(fd);
+    throw new Error(`Unreadable asar header: ${file}`);
+  }
   const jsonLen = headerPickle.readUInt32LE(4);
+  if (jsonLen > headerSize - 8 || jsonLen > MAX_RAW) {
+    closeSync(fd);
+    throw new Error(`Unreadable asar header: ${file}`);
+  }
   let tree;
   try {
     tree = JSON.parse(headerPickle.subarray(8, 8 + jsonLen).toString('utf8'));
@@ -111,7 +131,11 @@ function openAsar(file) {
       const rel = prefix ? `${prefix}/${name}` : name;
       if (!safeName(rel)) continue;
       if (child.files) visit(child, rel);
-      else if (!child.link && !child.unpacked && child.offset !== undefined) entries.set(rel, { offset: Number(child.offset), size: child.size });
+      else if (!child.link && !child.unpacked && child.offset !== undefined) {
+        const offset = Number(child.offset);
+        const entrySize = Number(child.size);
+        if (Number.isSafeInteger(offset) && offset >= 0 && Number.isSafeInteger(entrySize) && entrySize >= 0) entries.set(rel, { offset, size: entrySize });
+      }
     }
   };
   visit(tree, '');
@@ -122,7 +146,8 @@ function openAsar(file) {
     size: (name) => entries.get(name)?.size ?? -1,
     read(name, max) {
       const e = entries.get(name);
-      if (!e || e.size > max) return null;
+      if (!e || e.size > max || e.size > MAX_RAW) return null;
+      if (base > size || e.offset > size - base || e.size > size - base - e.offset) return null;
       return readAt(fd, base + e.offset, e.size);
     },
   };

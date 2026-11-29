@@ -25,7 +25,7 @@ const BY_ID = {
   'CW-RN-001': 3, 'CW-FL-001': 3, 'CW-FL-002': 3, 'CW-FL-003': 7, 'CW-CAP-001': 5, 'CW-UNI-001': 3,
   'CW-ELE-001': 2, 'CW-ELE-002': 5, 'CW-ELE-003': 5, 'CW-ELE-004': 5, 'CW-ELE-005': 5, 'CW-ELE-006': 5, 'CW-ELE-007': 5,
   'CW-TAU-001': 5, 'CW-TAU-002': 5,
-  'CW-PKG-001': 2, 'CW-PKG-002': 7, 'CW-PKG-003': 3, 'CW-PKG-004': 3, 'CW-PKG-005': 3, 'CW-PKG-006': 2,
+  'CW-PKG-001': 2, 'CW-PKG-002': 7, 'CW-PKG-003': 3, 'CW-PKG-004': 3, 'CW-PKG-005': 3, 'CW-PKG-006': 2, 'CW-PKG-007': 3, 'CW-PKG-008': 3,
   'CW-ML-001': 1, 'CW-WASM-001': 3,
 };
 

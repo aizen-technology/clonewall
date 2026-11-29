@@ -163,6 +163,44 @@ export default [
     },
   },
   {
+    id: 'CW-PKG-007',
+    platform: 'desktop',
+    severity: 'info',
+    evidence: 'seen',
+    title: 'A Rust release build embeds its full dependency graph',
+    why: 'cargo auditable writes dependency metadata into the binary; REA reads it to list exact crate versions and build details without unpacking anything.',
+    fix: 'If dependency disclosure is intentional, keep it. Otherwise build release binaries without cargo-auditable and keep the SBOM in your own release records.',
+    run(ctx) {
+      const out = [];
+      for (const f of buildScripts(ctx).concat(ctx.textFiles.filter((f) => /(^|\/)Cargo\.toml$/.test(f)))) {
+        const text = ctx.read(f) ?? '';
+        for (const { line, cmd } of commands(text)) {
+          if (/\bcargo\s+auditable\s+build\b/.test(cmd)) out.push({ file: f, line, detail: 'cargo auditable build embeds the dependency graph' });
+        }
+        if (/(^|\/)Cargo\.toml$/.test(f) && /\[(?:package\.metadata\.)?auditable\]/.test(text) && !out.some((h) => h.file === f)) out.push({ file: f, detail: 'cargo-auditable metadata is configured for release builds' });
+      }
+      return out;
+    },
+  },
+  {
+    id: 'CW-PKG-008',
+    platform: 'desktop',
+    severity: 'low',
+    evidence: 'seen',
+    title: 'A Windows binary embeds a PDB path in its CodeView record',
+    why: 'The PE debug directory can carry the absolute path of the PDB used at build time. REA reports native.pdb_path, which exposes build-machine paths and the symbol file to look for.',
+    fix: 'Build release PE files with /DEBUG:NONE or strip the debug directory, and store PDBs on a private symbol server rather than next to the app.',
+    run(ctx) {
+      const out = [];
+      for (const f of ctx.files.filter((f) => /\.(exe|dll)$/i.test(f) && (ctx.isShipped(f) || RELEASE_DIR.test(f)) && !/(^|\/)node_modules\//.test(f))) {
+        const buf = ctx.bytes(f);
+        if (!buf || buf.length < 2 || buf.readUInt16LE(0) !== 0x5a4d || buf.indexOf(Buffer.from('PE\0\0')) < 0) continue;
+        if (buf.indexOf(Buffer.from('.pdb\0')) >= 0 || buf.indexOf(Buffer.from('.pdb\0', 'utf16le')) >= 0) out.push({ file: f, detail: 'PE CodeView record contains a .pdb path' });
+      }
+      return out;
+    },
+  },
+  {
     id: 'CW-ML-001',
     platform: 'any',
     severity: 'medium',

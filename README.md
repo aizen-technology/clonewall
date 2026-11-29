@@ -147,7 +147,7 @@ Exit codes: `0` clean (or below `--fail-on`), `1` a finding at or above `--fail-
 
 ## Checks
 
-74 checks. Evidence: `seen` means the problem is in the files; `inferred` means a pattern suggests it; `unknown`
+76 checks. Evidence: `seen` means the problem is in the files; `inferred` means a pattern suggests it; `unknown`
 means the code does not show the defence, which may still live in a gateway, WAF or another repo. Severity shown is the
 default; a finding can be raised (a secret in shipped output is critical) or lowered (an explorer UI is low).
 
@@ -227,6 +227,8 @@ The cloning steps: 1 acquire the app · 2 unpack it · 3 recover source · 4 map
 | CW-PKG-004 | desktop | low | inferred | 3. recover source | .NET app ships as decompilable IL |
 | CW-PKG-005 | any | info | seen | 3. recover source | Go release build keeps local file paths |
 | CW-PKG-006 | desktop | info | seen | 2. unpack it | A single-executable bundle embeds readable JavaScript |
+| CW-PKG-007 | desktop | info | seen | 3. recover source | A Rust release build embeds its full dependency graph |
+| CW-PKG-008 | desktop | low | seen | 3. recover source | A Windows binary embeds a PDB path in its CodeView record |
 | CW-ML-001 | any | medium | seen | 1. acquire the app | A machine-learning model ships to the client |
 | CW-WASM-001 | web | low | seen | 3. recover source | A shipped WebAssembly module keeps names or debug info |
 
@@ -239,7 +241,7 @@ and test fixtures are skipped.
 flowchart LR
   input["Path<br/>folder · build output · .apk .aab .ipa .xapk .zip .asar"]
   input --> ctx["Read in place<br/>walk the folder, or read the archive's index;<br/>nothing extracted, nothing sent"]
-  ctx --> checks["74 checks<br/>web · secrets · api · mobile · hybrid · desktop · packaging"]
+  ctx --> checks["76 checks<br/>web · secrets · api · mobile · hybrid · desktop · packaging"]
   checks --> find["Findings<br/>severity · evidence · cloning step · fix"]
   find --> out["text · json · md · sarif<br/>or MCP JSON"]
 ```
