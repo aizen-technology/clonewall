@@ -1,0 +1,5 @@
+node_modules/
+*.sarif
+.DS_Store
+research_notes/
+reports/

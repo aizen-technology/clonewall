@@ -1,0 +1,14 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "clonewall",
+  "description": "Find what an AI reverse-engineering agent can lift from your web, mobile or desktop app, and fix it.",
+  "owner": { "name": "aizentechnology", "url": "https://github.com/aizentechnology" },
+  "plugins": [
+    {
+      "name": "clonewall",
+      "description": "Find what an AI reverse-engineering agent can lift from your web, mobile or desktop app, and fix it.",
+      "source": "./",
+      "category": "security"
+    }
+  ]
+}

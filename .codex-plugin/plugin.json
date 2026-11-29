@@ -1,0 +1,26 @@
+{
+  "name": "clonewall",
+  "version": "0.1.0",
+  "description": "Find what an AI reverse-engineering agent can lift from your web, mobile or desktop app, and fix it.",
+  "author": { "name": "aizentechnology", "url": "https://github.com/aizentechnology" },
+  "homepage": "https://github.com/aizentechnology/clonewall",
+  "repository": "https://github.com/aizentechnology/clonewall",
+  "license": "MIT",
+  "keywords": ["anti-reverse-engineering", "app-hardening", "anti-cloning", "security", "mcp-server"],
+  "skills": "./skills",
+  "mcpServers": "./.codex-plugin/mcp.json",
+  "interface": {
+    "displayName": "clonewall",
+    "shortDescription": "Protect your app from AI cloning",
+    "longDescription": "Find what an AI reverse-engineering agent can lift from your web, mobile or desktop app, and fix it.",
+    "developerName": "aizentechnology",
+    "category": "Developer Tools",
+    "capabilities": ["Interactive", "Read"],
+    "websiteURL": "https://github.com/aizentechnology/clonewall",
+    "defaultPrompt": [
+      "Use clonewall to audit this project for what a reverse-engineering agent could lift.",
+      "Use clonewall to check whether this Android app's release build is hardened.",
+      "Use clonewall to find secrets and source maps in this build output."
+    ]
+  }
+}

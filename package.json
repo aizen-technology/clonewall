@@ -1,0 +1,55 @@
+{
+  "name": "clonewall",
+  "version": "0.1.0",
+  "description": "Find what an AI reverse-engineering agent can lift from your web, mobile or desktop app, and fix it. CLI, MCP server and agent skill.",
+  "license": "MIT",
+  "type": "module",
+  "mcpName": "io.github.aizentechnology/clonewall",
+  "bin": {
+    "clonewall": "bin/clonewall.mjs"
+  },
+  "exports": {
+    ".": "./src/scan.mjs"
+  },
+  "files": [
+    "bin",
+    "src",
+    "skills",
+    ".claude-plugin",
+    ".codex-plugin",
+    ".cursor-plugin",
+    "mcp.json",
+    "server.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.mjs",
+    "scan:self": "node bin/clonewall.mjs scan ."
+  },
+  "keywords": [
+    "anti-reverse-engineering",
+    "app-hardening",
+    "anti-cloning",
+    "security",
+    "mcp-server",
+    "model-context-protocol",
+    "agent-skills",
+    "source-maps",
+    "android",
+    "ios",
+    "electron",
+    "sarif"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/aizentechnology/clonewall.git"
+  },
+  "homepage": "https://github.com/aizentechnology/clonewall#readme",
+  "publishConfig": {
+    "access": "public"
+  }
+}
