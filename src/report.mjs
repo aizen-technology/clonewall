@@ -62,7 +62,7 @@ export function toSarif(result) {
           driver: {
             name: 'clonewall',
             version: VERSION,
-            informationUri: 'https://github.com/aizentechnology/clonewall',
+            informationUri: 'https://github.com/aizen-itadmin/clonewall',
             rules: CHECKS.map((c) => ({
               id: c.id,
               name: c.id,

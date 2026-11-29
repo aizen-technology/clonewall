@@ -45,7 +45,7 @@ kept; running it twice changes nothing.
 ### Claude Code plugin
 
 ```text
-/plugin marketplace add aizentechnology/clonewall
+/plugin marketplace add aizen-itadmin/clonewall
 /plugin install clonewall@clonewall
 ```
 

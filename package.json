@@ -4,7 +4,7 @@
   "description": "Find what an AI reverse-engineering agent can lift from your web, mobile or desktop app, and fix it. CLI, MCP server and agent skill.",
   "license": "MIT",
   "type": "module",
-  "mcpName": "io.github.aizentechnology/clonewall",
+  "mcpName": "io.github.aizen-itadmin/clonewall",
   "bin": {
     "clonewall": "bin/clonewall.mjs"
   },
@@ -46,9 +46,9 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/aizentechnology/clonewall.git"
+    "url": "git+https://github.com/aizen-itadmin/clonewall.git"
   },
-  "homepage": "https://github.com/aizentechnology/clonewall#readme",
+  "homepage": "https://github.com/aizen-itadmin/clonewall#readme",
   "publishConfig": {
     "access": "public"
   }
