@@ -4,17 +4,27 @@
   "title": "clonewall",
   "description": "Find what an AI reverse-engineering agent can lift from your app, and fix it.",
   "websiteUrl": "https://github.com/aizen-technology/clonewall",
-  "repository": { "url": "https://github.com/aizen-technology/clonewall", "source": "github" },
-  "version": "0.1.0",
+  "repository": {
+    "url": "https://github.com/aizen-technology/clonewall",
+    "source": "github"
+  },
+  "version": "0.1.1",
   "packages": [
     {
       "registryType": "npm",
       "registryBaseUrl": "https://registry.npmjs.org",
       "identifier": "clonewall",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "runtimeHint": "npx",
-      "transport": { "type": "stdio" },
-      "packageArguments": [{ "type": "positional", "value": "mcp" }]
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [
+        {
+          "type": "positional",
+          "value": "mcp"
+        }
+      ]
     }
   ]
 }
