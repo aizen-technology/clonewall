@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { project, ids, zip, asar, writeArtifact, FAKE_AWS } from './helpers.mjs';
 import { scan } from '../src/scan.mjs';
+import { openArchive } from '../src/archive.mjs';
 
 const find = (result, id) => result.findings.filter((f) => f.id === id);
 const HERMES = Buffer.from([0xc6, 0x1f, 0xbc, 0x03, 0xc1, 0x03, 0x19, 0x1f, 0, 0, 0, 0]);
@@ -69,12 +70,13 @@ test('a folder with an installed Electron app reads the asar inside it and the f
 test('packaging pitfalls: PyInstaller key, deno --env-file, PDBs in publish, Go without -trimpath, bun sourcemap', () => {
   const root = project({
     'build.spec': 'block_cipher = pyi_crypto.PyiBlockCipher(key="x")',
-    'scripts/build.sh': 'deno compile --allow-net --env-file=.env main.ts\ngo build -o bin/app ./cmd\nbun build ./cli.ts --compile --sourcemap --outfile cli',
+    'scripts/build.sh': 'deno compile --allow-net --env-file=.env main.ts\ngo build -o bin/app ./cmd\nbun build ./cli.ts --compile --sourcemap --outfile cli\ncargo auditable build --release',
     'publish/App.pdb': Buffer.from('Microsoft C/C++ MSF 7.00\0'),
+    'release/App.exe': Buffer.concat([Buffer.from('MZ'), Buffer.alloc(64), Buffer.from('PE\0\0'), Buffer.from('C:\\build\\App.pdb\0')]),
     'App/App.csproj': '<Project><PropertyGroup><PublishSingleFile>true</PublishSingleFile></PropertyGroup></Project>',
   });
   const found = ids(root);
-  for (const id of ['CW-PKG-001', 'CW-PKG-002', 'CW-PKG-003', 'CW-PKG-004', 'CW-PKG-005', 'CW-PKG-006']) assert.ok(found.includes(id), id);
+  for (const id of ['CW-PKG-001', 'CW-PKG-002', 'CW-PKG-003', 'CW-PKG-004', 'CW-PKG-005', 'CW-PKG-006', 'CW-PKG-007', 'CW-PKG-008']) assert.ok(found.includes(id), id);
   assert.equal(scan(root).findings.find((f) => f.id === 'CW-PKG-006').severity, 'medium');
 });
 
@@ -98,6 +100,39 @@ test('Tauri without CSP or with devtools on, and a TF.js model in public/, are f
   });
   const found = ids(root);
   for (const id of ['CW-TAU-001', 'CW-TAU-002', 'CW-ML-001']) assert.ok(found.includes(id), id);
+});
+
+test('malicious archive sizes are rejected without large allocations', () => {
+  const valid = zip({ 'a.txt': 'ok' });
+  const badCd = Buffer.from(valid);
+  badCd.writeUInt32LE(0xffffffff, badCd.length - 22 + 12);
+  assert.throws(() => openArchive(writeArtifact('bad.apk', badCd)), /central directory/i);
+
+  const badEntry = Buffer.from(valid);
+  const cd = badEntry.lastIndexOf(Buffer.from([0x50, 0x4b, 0x01, 0x02]));
+  badEntry.writeUInt32LE(0xffffffff, cd + 20);
+  const zipArch = openArchive(writeArtifact('bad-entry.apk', badEntry));
+  try {
+    assert.equal(zipArch.read('a.txt', 1024), null);
+  } finally {
+    zipArch.close();
+  }
+
+  const validAsar = asar({ x: 'a' });
+  const badHeader = Buffer.from(validAsar);
+  badHeader.writeUInt32LE(0xffffffff, 4);
+  assert.throws(() => openArchive(writeArtifact('bad.asar', badHeader)), /asar header/i);
+
+  const badOffset = Buffer.from(validAsar);
+  const at = badOffset.indexOf(Buffer.from('"offset":"0"'));
+  assert.ok(at >= 0);
+  badOffset.write('9', at + '"offset":"'.length);
+  const asarArch = openArchive(writeArtifact('bad-offset.asar', badOffset));
+  try {
+    assert.equal(asarArch.read('x', 100), null);
+  } finally {
+    asarArch.close();
+  }
 });
 
 test('a missing path and an unsupported file give clear errors', () => {
